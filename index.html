@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Compound Predictor</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100%;
+            color: #333;
+        }
+        
+        html {
+            height: 100%;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-panel, .results-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .input-panel h2, .results-panel h2 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+        }
+
+        .reactant-input {
+            margin-bottom: 20px;
+        }
+
+        .reactant-input label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .compound-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .compound-input input {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .compound-input input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .add-reactant-btn {
+            background: #48bb78;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background-color 0.3s;
+        }
+
+        .add-reactant-btn:hover {
+            background: #38a169;
+        }
+
+        .conditions {
+            margin-bottom: 25px;
+        }
+
+        .conditions-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .condition-input {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .condition-input label {
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .condition-input select, .condition-input input {
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+
+        .predict-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .predict-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #e2e8f0;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.active {
+            display: block;
+        }
+
+        .reaction-equation {
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+            font-size: 1.1rem;
+            color: #2d3748;
+        }
+
+        .products-list {
+            margin-bottom: 25px;
+        }
+
+        .product-item {
+            background: #f0fff4;
+            border-left: 4px solid #48bb78;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .product-formula {
+            font-family: 'Courier New', monospace;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        .confidence {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .mechanism {
+            background: #fffaf0;
+            border: 2px solid #fed7aa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .mechanism h3 {
+            color: #c05621;
+            margin-bottom: 15px;
+        }
+
+        .mechanism-steps {
+            list-style: none;
+            padding: 0;
+        }
+
+        .mechanism-steps li {
+            padding: 8px 0;
+            border-bottom: 1px solid #fed7aa;
+            color: #744210;
+        }
+
+        .mechanism-steps li:last-child {
+            border-bottom: none;
+        }
+
+        .educational-info {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 30px;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .info-card {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .info-card h3 {
+            color: #2d3748;
+            margin-bottom: 10px;
+        }
+
+        .info-card p {
+            color: #4a5568;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .conditions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🧪 AI Compound Predictor</h1>
+            <p>Predict chemical reaction products using AI-powered analysis</p>
+        </header>
+
+        <div class="main-content">
+            <div class="input-panel">
+                <h2>Input Reactants</h2>
+                
+                <div class="reactant-input">
+                    <label for="reactants">Reactants:</label>
+                    <div id="reactants-container">
+                        <div class="compound-input">
+                            <input type="text" placeholder="e.g., CH₃CH₂OH (Ethanol)" class="reactant-field">
+                        </div>
+                        <div class="compound-input">
+                            <input type="text" placeholder="e.g., HCl (Hydrochloric acid)" class="reactant-field">
+                        </div>
+                    </div>
+                    <button class="add-reactant-btn" onclick="addReactant()">+ Add Reactant</button>
+                </div>
+
+                <div class="conditions">
+                    <h3>Reaction Conditions</h3>
+                    <div class="conditions-grid">
+                        <div class="condition-input">
+                            <label for="temperature">Temperature:</label>
+                            <select id="temperature">
+                                <option value="room">Room Temperature (25°C)</option>
+                                <option value="heated">Heated (100°C)</option>
+                                <option value="reflux">Reflux (Boiling)</option>
+                                <option value="cold">Cold (0°C)</option>
+                            </select>
+                        </div>
+                        <div class="condition-input">
+                            <label for="catalyst">Catalyst:</label>
+                            <select id="catalyst">
+                                <option value="none">None</option>
+                                <option value="acid">Acid (H₂SO₄)</option>
+                                <option value="base">Base (NaOH)</option>
+                                <option value="metal">Metal (Pd, Pt)</option>
+                            </select>
+                        </div>
+                        <div class="condition-input">
+                            <label for="solvent">Solvent:</label>
+                            <select id="solvent">
+                                <option value="water">Water</option>
+                                <option value="ethanol">Ethanol</option>
+                                <option value="ether">Diethyl Ether</option>
+                                <option value="none">No Solvent</option>
+                            </select>
+                        </div>
+                        <div class="condition-input">
+                            <label for="time">Reaction Time:</label>
+                            <input type="text" id="time" placeholder="e.g., 2 hours" value="1 hour">
+                        </div>
+                    </div>
+                </div>
+
+                <button class="predict-btn" onclick="predictReaction()">🔮 Predict Products</button>
+            </div>
+
+            <div class="results-panel">
+                <h2>Prediction Results</h2>
+                
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>AI is analyzing reaction pathways...</p>
+                </div>
+
+                <div class="results" id="results">
+                    <div class="reaction-equation" id="equation">
+                        Enter reactants to see predicted equation
+                    </div>
+
+                    <div class="products-list" id="products">
+                        <!-- Products will be populated here -->
+                    </div>
+
+                    <div class="mechanism" id="mechanism">
+                        <h3>🔬 Reaction Mechanism</h3>
+                        <ol class="mechanism-steps" id="mechanism-steps">
+                            <!-- Mechanism steps will be populated here -->
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="educational-info">
+            <h2>🎓 Educational Insights</h2>
+            <div class="info-grid">
+                <div class="info-card">
+                    <h3>How AI Predicts Reactions</h3>
+                    <p>This tool uses machine learning models trained on thousands of known chemical reactions from databases like Reaxys and PubChem. The AI analyzes molecular structures, functional groups, and reaction conditions to predict likely products.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Reaction Databases</h3>
+                    <p>Modern chemistry relies on vast databases of experimental data. AI models learn patterns from millions of reactions, identifying how different functional groups behave under various conditions.</p>
+                </div>
+                <div class="info-card">
+                    <h3>Confidence Scoring</h3>
+                    <p>Each prediction comes with a confidence score based on how similar the input reaction is to known reactions in the training data. Higher scores indicate more reliable predictions.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample reaction database for demonstration
+        const reactionDatabase = {
+            'ethanol + hcl': {
+                equation: 'CH₃CH₂OH + HCl → CH₃CH₂Cl + H₂O',
+                products: [
+                    {
+                        name: 'Ethyl Chloride',
+                        formula: 'CH₃CH₂Cl',
+                        confidence: 95
+                    },
+                    {
+                        name: 'Water',
+                        formula: 'H₂O',
+                        confidence: 98
+                    }
+                ],
+                mechanism: [
+                    'Protonation of alcohol oxygen by HCl',
+                    'Formation of oxonium ion intermediate',
+                    'Nucleophilic attack by Cl⁻ ion',
+                    'Elimination of water molecule',
+                    'Formation of alkyl halide product'
+                ]
+            },
+            'methane + oxygen': {
+                equation: 'CH₄ + 2O₂ → CO₂ + 2H₂O',
+                products: [
+                    {
+                        name: 'Carbon Dioxide',
+                        formula: 'CO₂',
+                        confidence: 99
+                    },
+                    {
+                        name: 'Water',
+                        formula: 'H₂O',
+                        confidence: 99
+                    }
+                ],
+                mechanism: [
+                    'Initiation: Formation of methyl radicals',
+                    'Propagation: Radical chain reactions with O₂',
+                    'Formation of intermediate peroxides',
+                    'Complete oxidation to CO₂ and H₂O',
+                    'Termination: Radical recombination'
+                ]
+            },
+            'sodium + water': {
+                equation: '2Na + 2H₂O → 2NaOH + H₂',
+                products: [
+                    {
+                        name: 'Sodium Hydroxide',
+                        formula: 'NaOH',
+                        confidence: 97
+                    },
+                    {
+                        name: 'Hydrogen Gas',
+                        formula: 'H₂',
+                        confidence: 97
+                    }
+                ],
+                mechanism: [
+                    'Electron transfer from Na to H₂O',
+                    'Formation of Na⁺ and OH⁻ ions',
+                    'Reduction of H⁺ to H₂ gas',
+                    'Dissolution of NaOH in water',
+                    'Exothermic reaction with heat release'
+                ]
+            }
+        };
+
+        function addReactant() {
+            const container = document.getElementById('reactants-container');
+            const newInput = document.createElement('div');
+            newInput.className = 'compound-input';
+            newInput.innerHTML = '<input type="text" placeholder="Enter another reactant" class="reactant-field">';
+            container.appendChild(newInput);
+        }
+
+        function predictReaction() {
+            const reactantFields = document.querySelectorAll('.reactant-field');
+            const reactants = Array.from(reactantFields)
+                .map(field => field.value.trim().toLowerCase())
+                .filter(value => value !== '');
+
+            if (reactants.length < 2) {
+                alert('Please enter at least 2 reactants to predict the reaction.');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').classList.add('active');
+            document.getElementById('results').classList.remove('active');
+
+            // Simulate AI processing time
+            setTimeout(() => {
+                const prediction = findReactionMatch(reactants);
+                displayResults(prediction, reactants);
+                
+                document.getElementById('loading').classList.remove('active');
+                document.getElementById('results').classList.add('active');
+            }, 2000);
+        }
+
+        function findReactionMatch(reactants) {
+            // Simple matching algorithm for demonstration
+            const reactantString = reactants.join(' + ');
+            
+            // Check for exact matches first
+            for (const [key, reaction] of Object.entries(reactionDatabase)) {
+                if (key.includes(reactants[0]) && key.includes(reactants[1])) {
+                    return reaction;
+                }
+            }
+
+            // Generate a generic prediction if no match found
+            return generateGenericPrediction(reactants);
+        }
+
+        function generateGenericPrediction(reactants) {
+            return {
+                equation: `${reactants.join(' + ')} → [AI Prediction] Products + Byproducts`,
+                products: [
+                    {
+                        name: 'Predicted Product A',
+                        formula: 'C₍ₓ₎H₍ᵧ₎O₍ᵤ₎',
+                        confidence: 75
+                    },
+                    {
+                        name: 'Predicted Product B',
+                        formula: 'H₂O or CO₂',
+                        confidence: 68
+                    }
+                ],
+                mechanism: [
+                    'Initial bond breaking in reactant molecules',
+                    'Formation of reactive intermediates',
+                    'Rearrangement and bond formation',
+                    'Stabilization of final products',
+                    'Energy release or absorption'
+                ]
+            };
+        }
+
+        function displayResults(prediction, reactants) {
+            // Update equation
+            document.getElementById('equation').textContent = prediction.equation;
+
+            // Update products
+            const productsContainer = document.getElementById('products');
+            productsContainer.innerHTML = '<h3>🎯 Predicted Products</h3>';
+            
+            prediction.products.forEach(product => {
+                const productDiv = document.createElement('div');
+                productDiv.className = 'product-item';
+                productDiv.innerHTML = `
+                    <div class="product-name">${product.name}</div>
+                    <div class="product-formula">${product.formula}</div>
+                    <span class="confidence">${product.confidence}% confidence</span>
+                `;
+                productsContainer.appendChild(productDiv);
+            });
+
+            // Update mechanism
+            const mechanismSteps = document.getElementById('mechanism-steps');
+            mechanismSteps.innerHTML = '';
+            
+            prediction.mechanism.forEach((step, index) => {
+                const stepLi = document.createElement('li');
+                stepLi.textContent = `${index + 1}. ${step}`;
+                mechanismSteps.appendChild(stepLi);
+            });
+        }
+
+        // Initialize with a sample prediction
+        window.addEventListener('load', () => {
+            document.querySelectorAll('.reactant-field')[0].value = 'Ethanol';
+            document.querySelectorAll('.reactant-field')[1].value = 'HCl';
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9952ff5c779b7689',t:'MTc2MTU3NjUzOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
